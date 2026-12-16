@@ -9,5 +9,6 @@ FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
 RUN mkdir -p /app/uploads
+ENV SERVER_PORT=8081
 EXPOSE 8081
 ENTRYPOINT ["java", "-jar", "app.jar"]
