@@ -45,6 +45,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PATCH, "/api/antiques/*/status").hasAnyRole("admin", "superuser")
                 .requestMatchers(HttpMethod.GET, "/api/antiques/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/catalogs/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/categories").permitAll()
+                .requestMatchers("/api/admin/categories/**").hasAnyRole("admin", "superuser")
                 .requestMatchers("/api/admin/**").authenticated()
                 .anyRequest().authenticated()
             )

@@ -26,7 +26,7 @@ public class AntiqueController {
     @GetMapping
     public ResponseEntity<List<AntiqueResponse>> getAll(
             @RequestParam(required = false) String search,
-            @RequestParam(required = false) AntiqueType type,
+            @RequestParam(required = false) String type,
             @RequestParam(required = false) String subcategory,
             @RequestParam(required = false) String detail,
             @RequestParam(required = false) String condition,

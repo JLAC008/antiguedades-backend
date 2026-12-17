@@ -5,6 +5,7 @@ import com.antiguedades.antique.dto.AntiqueResponse;
 import com.antiguedades.antique.dto.CountsResponse;
 import com.antiguedades.catalog.Catalog;
 import com.antiguedades.catalog.CatalogRepository;
+import com.antiguedades.catalog.CategoryService;
 import com.antiguedades.catalog.dto.CatalogResponse;
 import com.antiguedades.exception.BusinessException;
 import com.antiguedades.exception.ResourceNotFoundException;
@@ -21,13 +22,16 @@ import java.util.stream.Collectors;
 public class AntiqueService {
     private final AntiqueRepository antiqueRepository;
     private final CatalogRepository catalogRepository;
+    private final CategoryService categoryService;
 
-    public AntiqueService(AntiqueRepository antiqueRepository, CatalogRepository catalogRepository) {
+    public AntiqueService(AntiqueRepository antiqueRepository, CatalogRepository catalogRepository,
+                          CategoryService categoryService) {
         this.antiqueRepository = antiqueRepository;
         this.catalogRepository = catalogRepository;
+        this.categoryService = categoryService;
     }
 
-    public List<AntiqueResponse> getAll(String search, AntiqueType type, String subcategory,
+    public List<AntiqueResponse> getAll(String search, String type, String subcategory,
                                         String detail, String condition, AntiqueStatus status) {
         if (status != null && search == null && type == null && subcategory == null && detail == null && condition == null) {
             return antiqueRepository.findByStatusOrderByCreatedAtDesc(status).stream()
@@ -102,12 +106,13 @@ public class AntiqueService {
     }
 
     public CountsResponse getCounts() {
-        long antiguedad = antiqueRepository.countByType(AntiqueType.antiguedad);
-        long papeleria = antiqueRepository.countByType(AntiqueType.papeleria);
+        long antiguedad = antiqueRepository.countByType("antiguedad");
+        long papeleria = antiqueRepository.countByType("papeleria");
         return new CountsResponse(antiguedad, papeleria);
     }
 
     private void applyRequest(Antique antique, AntiqueRequest request) {
+        categoryService.validateClassification(request.type(), request.subcategory());
         antique.setName(request.name().trim());
         antique.setAllowDuplicateName(Boolean.TRUE.equals(request.allowDuplicateName()));
         antique.setType(request.type());

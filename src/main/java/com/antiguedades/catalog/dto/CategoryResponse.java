@@ -4,6 +4,7 @@ import java.util.List;
 
 public record CategoryResponse(
     String type,
+    String label,
     List<SubcategoryGroup> subcategories
 ) {
     public record DetailItem(String key, String label, String desc) {}

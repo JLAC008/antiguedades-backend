@@ -1,6 +1,7 @@
 package com.antiguedades.antique;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicUpdate;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -9,6 +10,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "antiques")
+@DynamicUpdate
 public class Antique {
     @Id @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
@@ -25,11 +27,9 @@ public class Antique {
     @Column(name = "allow_duplicate_name", nullable = false)
     private boolean allowDuplicateName;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private AntiqueType type;
+    @Column(length = 40)
+    private String type;
 
-    @Column(nullable = false)
     private String subcategory;
 
     @Column(nullable = false)
@@ -104,8 +104,8 @@ public class Antique {
     public void setName(String name) { this.name = name; }
     public boolean isAllowDuplicateName() { return allowDuplicateName; }
     public void setAllowDuplicateName(boolean allowDuplicateName) { this.allowDuplicateName = allowDuplicateName; }
-    public AntiqueType getType() { return type; }
-    public void setType(AntiqueType type) { this.type = type; }
+    public String getType() { return type; }
+    public void setType(String type) { this.type = type; }
     public String getSubcategory() { return subcategory; }
     public void setSubcategory(String subcategory) { this.subcategory = subcategory; }
     public String getDetail() { return detail; }

@@ -1,6 +1,5 @@
 package com.antiguedades.antique.dto;
 
-import com.antiguedades.antique.AntiqueType;
 import com.antiguedades.antique.AntiqueStatus;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
@@ -13,7 +12,7 @@ public record AntiqueRequest(
     String catalogId,
     @NotBlank @Size(max = 200) String name,
     Boolean allowDuplicateName,
-    @NotNull AntiqueType type,
+    @NotBlank @Size(max = 40) String type,
     @NotBlank @Size(max = 200) String subcategory,
     @Size(max = 200) String detail,
     @Size(max = 200) String country,
