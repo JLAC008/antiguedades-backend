@@ -54,9 +54,11 @@ public class CategoryService {
         return new CategoryResponse(first.type(), first.typeLabel(), List.copyOf(groups.values()));
     }
 
-    public void validateClassification(String type, String subcategory) {
-        if (!categoryRepository.subcategoryExists(type, subcategory)) {
-            throw new BusinessException("Selecciona una subcategoría que pertenezca al tipo de pieza.");
+    @Transactional
+    public void validateClassification(String type, String subcategory, String detail) {
+        lockSubcategory(type, subcategory);
+        if (!detail.isEmpty() && !categoryRepository.detailKeys(type, subcategory).contains(detail)) {
+            throw new BusinessException("Selecciona un detalle válido para esta subcategoría.");
         }
     }
 
@@ -115,17 +117,43 @@ public class CategoryService {
         }
     }
 
+    @Transactional
+    public void createDetail(String type, String subcategory, String label, String description) {
+        String key = UUID.randomUUID().toString();
+        String name = label.strip();
+        validateDetailName(type, subcategory, key, name);
+        categoryRepository.insertDetail(type, subcategory, key, name, description == null ? "" : description.strip());
+    }
+
+    @Transactional
+    public void renameDetail(String type, String subcategory, String key, String label, String description) {
+        String name = label.strip();
+        validateDetailName(type, subcategory, key, name);
+        if (categoryRepository.renameDetail(type, subcategory, key, name, description == null ? "" : description.strip()) == 0) {
+            throw new ResourceNotFoundException("Detalle no encontrado.");
+        }
+    }
+
+    @Transactional
+    public void deleteDetail(String type, String subcategory, String key) {
+        lockSubcategory(type, subcategory);
+        if (categoryRepository.deleteDetail(type, subcategory, key) == 0) {
+            throw new ResourceNotFoundException("Detalle no encontrado.");
+        }
+        antiqueRepository.clearDetail(type, subcategory, key);
+    }
+
     public List<CatalogPiece> getUnclassifiedPieces() {
         return antiqueRepository.findUnclassified();
     }
 
-    public List<CatalogPiece> getPiecesForClassification(String type, String subcategory) {
-        return antiqueRepository.findByClassification(type, subcategory);
+    public List<CatalogPiece> getPiecesForClassification(String type, String subcategory, String detail) {
+        return antiqueRepository.findByClassification(type, subcategory, detail);
     }
 
     @Transactional
     public void assignPiece(UUID id, String type, String subcategory, String detail) {
-        validateClassification(type, subcategory);
+        lockSubcategory(type, subcategory);
         List<String> allowedDetails = categoryRepository.detailKeys(type, subcategory);
         String selectedDetail = detail == null ? "" : detail;
         if (allowedDetails.isEmpty() ? !selectedDetail.isEmpty() : !allowedDetails.contains(selectedDetail)) {
@@ -136,6 +164,19 @@ public class CategoryService {
                 throw new ResourceNotFoundException("Pieza no encontrada.");
             }
             throw new BusinessException("Esta pieza ya tiene una categoría.");
+        }
+    }
+
+    private void lockSubcategory(String type, String subcategory) {
+        if (!categoryRepository.lockSubcategory(type, subcategory)) {
+            throw new BusinessException("Selecciona una subcategoría que pertenezca al tipo de pieza.");
+        }
+    }
+
+    private void validateDetailName(String type, String subcategory, String key, String label) {
+        lockSubcategory(type, subcategory);
+        if (categoryRepository.detailLabelExists(type, subcategory, key, label)) {
+            throw new BusinessException("Ya existe un detalle con ese nombre en esta subcategoría.");
         }
     }
 

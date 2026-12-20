@@ -21,7 +21,7 @@ public class CategoryRepository {
             LEFT JOIN catalog_subcategories s ON s.type_key = t.type_key
             LEFT JOIN categories d ON d.antique_type = s.type_key AND d.subcategory_key = s.subcategory_key
             ORDER BY CASE t.type_key WHEN 'antiguedad' THEN 0 WHEN 'papeleria' THEN 1 ELSE 2 END,
-                     LOWER(t.label), t.type_key, LOWER(s.label), s.subcategory_key, d.detail_key
+                     LOWER(t.label), t.type_key, LOWER(s.label), s.subcategory_key, LOWER(d.detail_label), d.detail_key
             """).query((row, number) -> new CategoryRow(
                 row.getString("type_key"), row.getString("type_label"),
                 row.getString("subcategory_key"), row.getString("subcategory_label"),
@@ -29,10 +29,11 @@ public class CategoryRepository {
             )).list();
     }
 
-    public boolean subcategoryExists(String type, String key) {
+    public boolean lockSubcategory(String type, String key) {
         return jdbc.sql("""
-            SELECT EXISTS (SELECT 1 FROM catalog_subcategories WHERE type_key = :type AND subcategory_key = :key)
-            """).param("type", type).param("key", key).query(Boolean.class).single();
+            SELECT subcategory_key FROM catalog_subcategories
+            WHERE type_key = :type AND subcategory_key = :key FOR UPDATE
+            """).param("type", type).param("key", key).query(String.class).optional().isPresent();
     }
 
     public List<String> detailKeys(String type, String key) {
@@ -86,6 +87,40 @@ public class CategoryRepository {
     public int deleteSubcategory(String type, String key) {
         return jdbc.sql("DELETE FROM catalog_subcategories WHERE type_key = :type AND subcategory_key = :key")
             .param("type", type).param("key", key).update();
+    }
+
+    public boolean detailLabelExists(String type, String subcategory, String key, String label) {
+        return jdbc.sql("""
+            SELECT EXISTS (
+                SELECT 1 FROM categories
+                WHERE antique_type = :type AND subcategory_key = :subcategory
+                  AND detail_key <> :key AND LOWER(detail_label) = LOWER(:label)
+            )
+            """).param("type", type).param("subcategory", subcategory).param("key", key)
+            .param("label", label).query(Boolean.class).single();
+    }
+
+    public void insertDetail(String type, String subcategory, String key, String label, String description) {
+        jdbc.sql("""
+            INSERT INTO categories (antique_type, subcategory_key, detail_key, detail_label, detail_desc)
+            VALUES (:type, :subcategory, :key, :label, :description)
+            """).param("type", type).param("subcategory", subcategory).param("key", key)
+            .param("label", label).param("description", description).update();
+    }
+
+    public int renameDetail(String type, String subcategory, String key, String label, String description) {
+        return jdbc.sql("""
+            UPDATE categories SET detail_label = :label, detail_desc = :description
+            WHERE antique_type = :type AND subcategory_key = :subcategory AND detail_key = :key
+            """).param("type", type).param("subcategory", subcategory).param("key", key)
+            .param("label", label).param("description", description).update();
+    }
+
+    public int deleteDetail(String type, String subcategory, String key) {
+        return jdbc.sql("""
+            DELETE FROM categories
+            WHERE antique_type = :type AND subcategory_key = :subcategory AND detail_key = :key
+            """).param("type", type).param("subcategory", subcategory).param("key", key).update();
     }
 
     public record CategoryRow(String type, String typeLabel, String subcategory, String subcategoryLabel,

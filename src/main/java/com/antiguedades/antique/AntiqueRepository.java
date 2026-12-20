@@ -52,9 +52,18 @@ public interface AntiqueRepository extends JpaRepository<Antique, UUID> {
     @Query("""
         SELECT new com.antiguedades.catalog.dto.CatalogPiece(a.id, a.lotNumber, a.name, a.type)
         FROM Antique a WHERE a.type = :type AND (:subcategory IS NULL OR a.subcategory = :subcategory)
+        AND (:detail IS NULL OR a.detail = :detail)
         ORDER BY a.lotNumber
         """)
-    List<CatalogPiece> findByClassification(@Param("type") String type, @Param("subcategory") String subcategory);
+    List<CatalogPiece> findByClassification(@Param("type") String type, @Param("subcategory") String subcategory,
+                                            @Param("detail") String detail);
+
+    @Modifying
+    @Query("""
+        UPDATE Antique a SET a.detail = ''
+        WHERE a.type = :type AND a.subcategory = :subcategory AND a.detail = :detail
+        """)
+    void clearDetail(@Param("type") String type, @Param("subcategory") String subcategory, @Param("detail") String detail);
 
     @Modifying
     @Query("""

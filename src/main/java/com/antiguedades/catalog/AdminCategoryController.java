@@ -56,6 +56,26 @@ public class AdminCategoryController {
         categoryService.deleteSubcategory(type, key);
     }
 
+    @PostMapping("/types/{type}/details")
+    @ResponseStatus(HttpStatus.CREATED)
+    public void createDetail(@PathVariable String type, @RequestParam String subcategory,
+                             @Valid @RequestBody DetailRequest request) {
+        categoryService.createDetail(type, subcategory, request.label(), request.description());
+    }
+
+    @PutMapping("/types/{type}/details")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void renameDetail(@PathVariable String type, @RequestParam String subcategory, @RequestParam String key,
+                             @Valid @RequestBody DetailRequest request) {
+        categoryService.renameDetail(type, subcategory, key, request.label(), request.description());
+    }
+
+    @DeleteMapping("/types/{type}/details")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteDetail(@PathVariable String type, @RequestParam String subcategory, @RequestParam String key) {
+        categoryService.deleteDetail(type, subcategory, key);
+    }
+
     @GetMapping("/pieces/unclassified")
     public List<CatalogPiece> getUnclassifiedPieces() {
         return categoryService.getUnclassifiedPieces();
@@ -63,8 +83,9 @@ public class AdminCategoryController {
 
     @GetMapping("/types/{type}/pieces")
     public List<CatalogPiece> getPiecesForClassification(@PathVariable String type,
-                                                        @RequestParam(required = false) String subcategory) {
-        return categoryService.getPiecesForClassification(type, subcategory);
+                                                        @RequestParam(required = false) String subcategory,
+                                                        @RequestParam(required = false) String detail) {
+        return categoryService.getPiecesForClassification(type, subcategory, detail);
     }
 
     @PatchMapping("/pieces/{id}/classification")
@@ -83,5 +104,13 @@ public class AdminCategoryController {
         @NotBlank(message = "Escribe un nombre.")
         @Size(max = 200, message = "El nombre admite hasta 200 caracteres.")
         String label
+    ) {}
+
+    public record DetailRequest(
+        @NotBlank(message = "Escribe un nombre.")
+        @Size(max = 200, message = "El nombre admite hasta 200 caracteres.")
+        String label,
+        @Size(max = 2000, message = "La descripción admite hasta 2000 caracteres.")
+        String description
     ) {}
 }

@@ -112,12 +112,16 @@ public class AntiqueService {
     }
 
     private void applyRequest(Antique antique, AntiqueRequest request) {
-        categoryService.validateClassification(request.type(), request.subcategory());
+        String detail = request.detail() == null ? "" : request.detail().trim();
+        if (!request.type().equals(antique.getType()) || !request.subcategory().equals(antique.getSubcategory())
+                || !detail.equals(antique.getDetail())) {
+            categoryService.validateClassification(request.type(), request.subcategory(), detail);
+        }
         antique.setName(request.name().trim());
         antique.setAllowDuplicateName(Boolean.TRUE.equals(request.allowDuplicateName()));
         antique.setType(request.type());
         antique.setSubcategory(request.subcategory());
-        antique.setDetail(request.detail() != null ? request.detail().trim() : "");
+        antique.setDetail(detail);
         antique.setCountry(request.country());
         antique.setRegion(request.region());
         antique.setElement(request.element());
