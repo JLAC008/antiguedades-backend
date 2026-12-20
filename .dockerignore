@@ -1,0 +1,10 @@
+.git
+.agents
+.env
+.env.*
+.maven
+target
+uploads
+*.log
+*.zip
+token.txt

@@ -11,10 +11,11 @@ public class FlywayConfig {
     public Flyway flyway(
         @Value("${spring.flyway.url}") String url,
         @Value("${spring.flyway.user}") String user,
-        @Value("${spring.flyway.password}") String password) {
+        @Value("${spring.flyway.password}") String password,
+        @Value("${spring.flyway.locations:classpath:db/migration}") String[] locations) {
         return Flyway.configure()
             .dataSource(url, user, password)
-            .locations("classpath:db/migration")
+            .locations(locations)
             .baselineOnMigrate(true)
             .load();
     }

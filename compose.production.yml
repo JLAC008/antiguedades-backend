@@ -1,0 +1,93 @@
+name: antiguedades-production
+
+x-backend-context: &backend-context "https://github.com/JLAC008/antiguedades-backend.git#master"
+
+services:
+  db:
+    build:
+      context: *backend-context
+      dockerfile: docker/postgres/Dockerfile
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: antiguedades
+      POSTGRES_USER: antiguedades_migrator
+      POSTGRES_PASSWORD: ${DB_MIGRATION_PASSWORD:?Define DB_MIGRATION_PASSWORD}
+      APP_DB_PASSWORD: ${DB_APP_PASSWORD:?Define DB_APP_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "antiguedades_migrator", "-d", "antiguedades"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  prepare-uploads:
+    image: alpine:3.22
+    command: ["sh", "-ec", "chown 10001:10001 /uploads && chmod 0750 /uploads"]
+    restart: "no"
+    volumes:
+      - /opt/subidaficheros:/uploads
+
+  backend:
+    build:
+      context: *backend-context
+    restart: unless-stopped
+    user: "10001:10001"
+    environment:
+      SERVER_PORT: "8081"
+      SPRING_DOCKER_COMPOSE_ENABLED: "false"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/antiguedades
+      SPRING_DATASOURCE_USERNAME: antiguedades_app
+      SPRING_DATASOURCE_PASSWORD: ${DB_APP_PASSWORD:?Define DB_APP_PASSWORD}
+      SPRING_FLYWAY_USER: antiguedades_migrator
+      SPRING_FLYWAY_PASSWORD: ${DB_MIGRATION_PASSWORD:?Define DB_MIGRATION_PASSWORD}
+      SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/production
+      SUPERUSER_USERNAME: ${SUPERUSER_USERNAME:?Define SUPERUSER_USERNAME}
+      SUPERUSER_PASSWORD: ${SUPERUSER_PASSWORD:?Define SUPERUSER_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET}
+      CORS_ORIGINS: https://${SITE_DOMAIN:?Define SITE_DOMAIN}
+      UPLOAD_DIR: /app/uploads
+      LOGGING_LEVEL_COM_ANTIGUEDADES: INFO
+      LOGGING_LEVEL_ORG_FLYWAYDB: INFO
+    depends_on:
+      db:
+        condition: service_healthy
+      prepare-uploads:
+        condition: service_completed_successfully
+    volumes:
+      - type: bind
+        source: /opt/subidaficheros
+        target: /app/uploads
+        bind:
+          create_host_path: false
+
+  frontend:
+    build:
+      context: "https://github.com/JLAC008/antiguedades-front.git#develop"
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_started
+        restart: true
+
+  proxy:
+    build:
+      context: *backend-context
+      dockerfile: docker/production/Dockerfile
+    restart: unless-stopped
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?Define SITE_DOMAIN}
+    depends_on:
+      - frontend
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  pgdata:
+    name: antiguedades-production-pgdata
+  caddy-data:
+  caddy-config:
